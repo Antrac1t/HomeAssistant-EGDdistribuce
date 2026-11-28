@@ -105,6 +105,7 @@ Starší nastavení bez uloženého rozpisu používá stejné výchozí pravidl
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## Instalace
 
 ### Možnost 1: Přes Marketplace / HACS
@@ -129,6 +130,7 @@ Od verze Home Assistant 2026.11 je HACS součástí Home Assistantu pod názvem 
 
 3. Restartujte Home Assistant
 </details>
+<!-- ha-marketplace:exclude-end -->
 
 
 ## Konfigurace

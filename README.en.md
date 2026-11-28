@@ -103,6 +103,7 @@ Older setups without a saved schedule use the same default rule (PV, otherwise t
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Option 1: Via Marketplace / HACS
@@ -127,6 +128,7 @@ Since Home Assistant 2026.11, HACS is built into Home Assistant and is called **
 
 3. Restart Home Assistant
 </details>
+<!-- ha-marketplace:exclude-end -->
 
 
 ## Configuration
