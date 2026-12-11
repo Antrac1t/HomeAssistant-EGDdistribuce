@@ -120,5 +120,71 @@ class RecorderAttributeTests(unittest.TestCase):
                 self.assertIn(name, unrecorded)
 
 
+class HdoHourlySerializationTests(unittest.TestCase):
+    """HDO_HOURLY musí být serializovatelné přes standardní json.dumps (trace store)."""
+
+    def _make_hourly(self):
+        """Vrátí HDO_HOURLY z binary_sensor s typickými hodnotami."""
+        from unittest.mock import MagicMock
+        from datetime import timezone
+        import importlib, sys
+        from pathlib import Path
+        from types import ModuleType
+        PKG = "_egddistribuce_serial_tests"
+        if PKG not in sys.modules:
+            pkg = ModuleType(PKG)
+            pkg.__path__ = [
+                str(Path(__file__).resolve().parents[1] / "custom_components" / "egddistribuce")
+            ]
+            sys.modules[PKG] = pkg
+        coordinator_mod = importlib.import_module(f"{PKG}.coordinator")
+        from unittest.mock import patch
+        coord = object.__new__(coordinator_mod.EGDDistribuceCoordinator)
+        coord.cz_holidays = set()
+        coord.price_nt = 1.5
+        coord.price_vt = 2.5
+        with patch.object(coordinator_mod.dt_util, "DEFAULT_TIME_ZONE", timezone.utc):
+            return coord._generate_hdo_hourly([], __import__("datetime").datetime(2026, 12, 9, 12))
+
+    def test_hdo_hourly_serializable_with_extended_json_encoder(self):
+        """json.dumps s ExtendedJSONEncoder nesmí selhat na HDO_HOURLY klíčích."""
+        import json
+        from homeassistant.helpers.json import ExtendedJSONEncoder
+        hourly = self._make_hourly()
+        # Simulate what trace store does with entity state attributes
+        try:
+            result = json.dumps({"HDO_HOURLY": hourly}, cls=ExtendedJSONEncoder)
+        except TypeError as exc:
+            self.fail(f"json.dumps selhal: {exc}")
+        self.assertIn("HDO_HOURLY", result)
+
+    def test_hdo_hourly_keys_in_binary_sensor_attributes_are_strings(self):
+        """Binary sensor attributes: všechny klíče HDO_HOURLY jsou stringy."""
+        from unittest.mock import MagicMock
+        bs = object.__new__(binary_sensor.EGDDistribuceBinarySensor)
+        hourly = self._make_hourly()
+        bs.coordinator = MagicMock(
+            data={
+                "is_active": False,
+                "hdo_times_today": [],
+                "hdo_times_tomorrow": [],
+                "next_change": None,
+                "current_price": 2.5,
+                "region": "SM",
+                "date_today": "2026-12-09",
+                "HDO_HOURLY": hourly,
+                "hdo_intervals": [],
+            },
+            price_vt=2.5,
+            price_nt=1.5,
+            price_unit="Kč/kWh",
+            color_vt="#ff0000",
+            color_nt="#00ff00",
+        )
+        attrs = bs.extra_state_attributes
+        for key in attrs["HDO_HOURLY"]:
+            self.assertIsInstance(key, str)
+
+
 if __name__ == "__main__":
     unittest.main()
