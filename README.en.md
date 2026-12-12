@@ -219,18 +219,19 @@ Spot prices are (at the moment) hourly, but HDO can have 15-minute intervals. Fo
 ### Looking up a price in a template
 
 `HDO_HOURLY` uses ISO 8601 string keys with a UTC offset, such as `2026-12-09T14:00:00+01:00`.
-Convert a timezone-aware timestamp to Home Assistant's local time and call `.isoformat()` before looking it up.
-This example looks up the price at the start of the current hour:
+Convert a timezone-aware timestamp to Home Assistant's local time, round down to the start of the 15-minute slot, and then call `.isoformat()`.
+This example looks up the price for the current slot:
 
 ```yaml
 value_template: >
+  {% set local = as_local(now()) %}
+  {% set slot = local.replace(minute=(local.minute // 15) * 15, second=0, microsecond=0) %}
   {{ state_attr('binary_sensor.egd_hdo_status_dum', 'HDO_HOURLY')
-     [as_local(now()).replace(minute=0, second=0, microsecond=0).isoformat()]
+     [slot.isoformat()]
      | default(0) }}
 ```
 
-For another hour, use `as_local(hour).isoformat()` with a timezone-aware `hour` aligned to a 15-minute slot.
-Datetime objects and strings without a UTC offset do not match these keys.
+For a different timestamp, replace `now()` with, for example, `trigger.to_state.last_changed`.
 
 ### Time of the next HDO change
 

@@ -221,17 +221,19 @@ Spotové ceny jsou (zatím) hodinové, ale HDO může mít 15minutové intervaly
 ### Vyhledání ceny v šabloně
 
 Klíče `HDO_HOURLY` jsou ISO 8601 řetězce s UTC posunem, např. `2026-12-09T14:00:00+01:00`.
-V šabloně použijte `as_local(hour).isoformat()`:
+Čas s časovou zónou převeďte do místního času Home Assistantu, zaokrouhlete dolů na začátek čtvrthodiny a až pak použijte `.isoformat()`.
+Příklad pro cenu v aktuální čtvrthodině:
 
 ```yaml
 value_template: >
+  {% set local = as_local(now()) %}
+  {% set slot = local.replace(minute=(local.minute // 15) * 15, second=0, microsecond=0) %}
   {{ state_attr('binary_sensor.egd_hdo_status_dum', 'HDO_HOURLY')
-     [as_local(now()).replace(minute=0, second=0, microsecond=0).isoformat()]
+     [slot.isoformat()]
      | default(0) }}
 ```
 
-Kde `hour` je aware datetime (např. z `now()`, `today_at()` nebo `trigger.to_state.last_changed`);
-naivní datetime klíč nebude nalezen.
+Pro jiný čas použijte místo `now()` například `trigger.to_state.last_changed`.
 
 ### Čas příští změny HDO
 
