@@ -218,6 +218,23 @@ series:
 
 Spotové ceny jsou (zatím) hodinové, ale HDO může mít 15minutové intervaly. Aby graf fungoval dobře, musí mít obě entity stejnou délku intervalu – o to se stará funkce `group_by`. V tomto příkladu se seskupuje po 1 hodině, což mi dobře vyhovuje. Ve vašem případě může být potřeba `30minutes` nebo i `15minutes`.
 
+### Vyhledání ceny v šabloně
+
+Klíče `HDO_HOURLY` jsou ISO 8601 řetězce s UTC posunem, např. `2026-12-09T14:00:00+01:00`.
+Čas s časovou zónou převeďte do místního času Home Assistantu, zaokrouhlete dolů na začátek čtvrthodiny a až pak použijte `.isoformat()`.
+Příklad pro cenu v aktuální čtvrthodině:
+
+```yaml
+value_template: >
+  {% set local = as_local(now()) %}
+  {% set slot = local.replace(minute=(local.minute // 15) * 15, second=0, microsecond=0) %}
+  {{ state_attr('binary_sensor.egd_hdo_status_dum', 'HDO_HOURLY')
+     [slot.isoformat()]
+     | default(0) }}
+```
+
+Pro jiný čas použijte místo `now()` například `trigger.to_state.last_changed`.
+
 ### Čas příští změny HDO
 
 Čas příští změny HDO na dashboardu (frontend ho zobrazí jako živý relativní čas, např. „za 23 minut“):

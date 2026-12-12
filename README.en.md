@@ -217,6 +217,23 @@ series:
 
 Spot prices are (at the moment) hourly, but HDO can have 15-minute intervals. For the graph to work well, both entities must have the same interval duration – the `group_by` function takes care of it. In this example it groups by 1 hour, which works well for me. In your case, `30minutes` or even `15minutes` might be required.
 
+### Looking up a price in a template
+
+`HDO_HOURLY` uses ISO 8601 string keys with a UTC offset, such as `2026-12-09T14:00:00+01:00`.
+Convert a timezone-aware timestamp to Home Assistant's local time, round down to the start of the 15-minute slot, and then call `.isoformat()`.
+This example looks up the price for the current slot:
+
+```yaml
+value_template: >
+  {% set local = as_local(now()) %}
+  {% set slot = local.replace(minute=(local.minute // 15) * 15, second=0, microsecond=0) %}
+  {{ state_attr('binary_sensor.egd_hdo_status_dum', 'HDO_HOURLY')
+     [slot.isoformat()]
+     | default(0) }}
+```
+
+For a different timestamp, replace `now()` with, for example, `trigger.to_state.last_changed`.
+
 ### Time of the next HDO change
 
 Time of the next HDO change on the dashboard (the frontend renders it as a live relative time, e.g. "in 23 minutes"):

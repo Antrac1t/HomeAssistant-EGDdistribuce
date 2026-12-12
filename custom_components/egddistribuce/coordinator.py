@@ -434,12 +434,24 @@ class EGDDistribuceCoordinator(DataUpdateCoordinator):
         return next((start for start, _ in intervals if start > now), None)
 
     def _generate_hdo_hourly(self, intervals: list, now: datetime) -> dict:
-        """Ceny po 15 minutách na 48 hodin (dnes + zítra) ze sloučených intervalů."""
-        start = datetime.combine(now.date(), time(0))
+        """Ceny po 15 minutách, klíče jako ISO 8601 s UTC posunem (JSON-bezpečné).
+
+        Čtvrthodiny se počítají v UTC od místní půlnoci dnes do půlnoci pozítří.
+        Ve dnech změny času má slovník 100 nebo 92 položek pro daný den;
+        opakovaná hodina dostane dva různé klíče (odlišný UTC posun).
+        Porovnání s intervaly HDO probíhá v místním čase (naivní datetime).
+        """
+        from datetime import timezone as _stdlib_tz
+        tz = dt_util.DEFAULT_TIME_ZONE
+        start_utc = dt_util.start_of_local_day(now.date()).astimezone(_stdlib_tz.utc)
+        end_utc = dt_util.start_of_local_day(now.date() + timedelta(days=2)).astimezone(_stdlib_tz.utc)
         result = {}
-        for i in range(2 * 96):
-            # Klíč je naivní datetime - kompatibilní se starou verzí
-            timestamp = start + timedelta(minutes=i * 15)
-            in_slot = any(begin <= timestamp < end for begin, end in intervals)
-            result[timestamp] = float(self.price_nt if in_slot else self.price_vt)
+        ts_utc = start_utc
+        while ts_utc < end_utc:
+            local_ts = ts_utc.astimezone(tz)
+            key = local_ts.isoformat()
+            local_naive = local_ts.replace(tzinfo=None)
+            in_slot = any(begin <= local_naive < slot_end for begin, slot_end in intervals)
+            result[key] = float(self.price_nt if in_slot else self.price_vt)
+            ts_utc += timedelta(minutes=15)
         return result

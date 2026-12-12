@@ -130,7 +130,7 @@ class SmartScheduleTests(unittest.TestCase):
         self.assertEqual(
             data["next_change"].replace(tzinfo=None), datetime(2026, 10, 23, 7, 15)
         )
-        self.assertEqual(data["HDO_HOURLY"][datetime(2026, 10, 23, 6, 30)], 2.5)
+        self.assertEqual(data["HDO_HOURLY"]["2026-10-23T06:30:00+00:00"], 2.5)
 
     def test_hourly_prices_cover_slot_across_midnight(self):
         overnight = record("C45d,D45d-relé1-PV", [("22:00:00", "02:00:00")], [("22:00:00", "02:00:00")])
@@ -139,11 +139,11 @@ class SmartScheduleTests(unittest.TestCase):
 
         self.assertEqual(data["date_today"], "2026-10-23")
         hourly = data["HDO_HOURLY"]
-        self.assertEqual(hourly[datetime(2026, 10, 23, 1, 0)], 1.5)
-        self.assertEqual(hourly[datetime(2026, 10, 23, 2, 0)], 2.5)
-        self.assertEqual(hourly[datetime(2026, 10, 23, 12, 0)], 2.5)
-        self.assertEqual(hourly[datetime(2026, 10, 23, 23, 0)], 1.5)
-        self.assertEqual(hourly[datetime(2026, 10, 24, 1, 45)], 1.5)
+        self.assertEqual(hourly["2026-10-23T01:00:00+00:00"], 1.5)
+        self.assertEqual(hourly["2026-10-23T02:00:00+00:00"], 2.5)
+        self.assertEqual(hourly["2026-10-23T12:00:00+00:00"], 2.5)
+        self.assertEqual(hourly["2026-10-23T23:00:00+00:00"], 1.5)
+        self.assertEqual(hourly["2026-10-24T01:45:00+00:00"], 1.5)
 
     def test_all_seasonal_pv_records_are_retained(self):
         winter_pv = deepcopy(self.pv)
@@ -324,7 +324,7 @@ class SmartScheduleTests(unittest.TestCase):
         self.coordinator.cz_holidays = {date(2026, 11, 17)}
         full_week = [("02:30:00", "06:30:00"), ("13:30:00", "16:00:00")]
         full_week_record = record(
-            "C25d,D25d-rel\u00e92-TUV", full_week, full_week
+            "C25d,D25d-relé2-TUV", full_week, full_week
         )
         full_week_record["od"]["mesic"] = "11"
         full_week_record["do"]["mesic"] = "01"
@@ -337,6 +337,65 @@ class SmartScheduleTests(unittest.TestCase):
             )
 
         self.assertEqual(data["hdo_times_today"], slots(full_week))
+
+
+class HdoHourlyStringKeyTests(unittest.TestCase):
+    """HDO_HOURLY klíče jako ISO 8601 text – JSON-bezpečné, DST-správné."""
+
+    def setUp(self):
+        self.coordinator = object.__new__(EGDDistribuceCoordinator)
+        self.coordinator.cz_holidays = set()
+        self.coordinator.price_nt = 1.0
+        self.coordinator.price_vt = 2.0
+
+    def _hourly(self, now_naive, tz=timezone.utc):
+        with patch.object(coordinator_module.dt_util, "DEFAULT_TIME_ZONE", tz):
+            return self.coordinator._generate_hdo_hourly([], now_naive)
+
+    def test_keys_are_strings(self):
+        hourly = self._hourly(datetime(2026, 12, 9, 12))
+        for key in hourly:
+            self.assertIsInstance(key, str)
+
+    def test_key_format_includes_utc_offset(self):
+        hourly = self._hourly(datetime(2026, 12, 9, 12))
+        import re
+        pattern = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}")
+        for key in hourly:
+            self.assertRegex(key, pattern)
+
+    def test_normal_day_has_192_entries(self):
+        hourly = self._hourly(datetime(2026, 12, 9, 12))
+        self.assertEqual(len(hourly), 192)
+        # Keys must be strings with UTC offset, not naive datetime objects
+        self.assertIsInstance(next(iter(hourly)), str)
+
+    def test_dst_fallback_total_count(self):
+        """2026-10-25: přechod na zimní čas, 25hodinový den → celkem 196 čtvrthodin."""
+        from zoneinfo import ZoneInfo
+        hourly = self._hourly(datetime(2026, 10, 25, 12), tz=ZoneInfo("Europe/Prague"))
+        self.assertEqual(len(hourly), 196)
+
+    def test_dst_fallback_repeated_hour_has_two_distinct_keys(self):
+        """Opakovaná hodina 02:00 dostane klíče s různými UTC posuny."""
+        from zoneinfo import ZoneInfo
+        hourly = self._hourly(datetime(2026, 10, 25, 12), tz=ZoneInfo("Europe/Prague"))
+        self.assertIn("2026-10-25T02:00:00+02:00", hourly)
+        self.assertIn("2026-10-25T02:00:00+01:00", hourly)
+
+    def test_dst_springforward_total_count(self):
+        """2027-03-28: přechod na letní čas, 23hodinový den → celkem 188 čtvrthodin."""
+        from zoneinfo import ZoneInfo
+        hourly = self._hourly(datetime(2027, 3, 28, 12), tz=ZoneInfo("Europe/Prague"))
+        self.assertEqual(len(hourly), 188)
+
+    def test_dst_springforward_skipped_hour_has_no_keys(self):
+        """Přeskočená hodina 02:xx v letním čase se v HDO_HOURLY nevyskytne."""
+        from zoneinfo import ZoneInfo
+        hourly = self._hourly(datetime(2027, 3, 28, 12), tz=ZoneInfo("Europe/Prague"))
+        self.assertNotIn("2027-03-28T02:00:00+01:00", hourly)
+        # Ale 03:00 CEST (první okamžik po přeskoku) musí být přítomno
+        self.assertIn("2027-03-28T03:00:00+02:00", hourly)
 
 
 if __name__ == "__main__":
