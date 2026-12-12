@@ -4,6 +4,7 @@
 
 [![GitHub Release][releases-shield]][releases]
 [![Marketplace][marketplacebadge]][marketplace]
+[![Installs][marketplace-installs-shield]][marketplace-install]
 ![Validate][validate-shield]
 [![License][license-shield]](./LICENSE)
 
@@ -111,7 +112,7 @@ Since Home Assistant 2026.11, HACS is built into Home Assistant and is called **
 
 1. Install
 
-    [![Open your Home Assistant instance and add this repository in Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Antrac1t&repository=HomeAssistant-EGDdistribuce)
+    [![Open your Home Assistant instance and add this repository in Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)][marketplace-install]
 
     Alternatively, in HACS go to **Integrations** → **⋮** → **Custom repositories**, add `https://github.com/Antrac1t/HomeAssistant-EGDdistribuce`, then download the integration.
 
@@ -225,7 +226,9 @@ Time of the next HDO change on the dashboard (the frontend renders it as a live 
     format: relative
 ```
 
-The `Time Until Change` sensor and the `remaining_time` attribute were removed (they changed every minute and flooded the logbook). Use the **Next HDO Change** timestamp sensor. It can also trigger an automation exactly at the moment of the switch:
+If your automations or dashboard use the removed **Time Until Change** sensor or `remaining_time` attribute, switch to the **Next HDO Change** timestamp sensor.
+
+This sensor can trigger an automation when the tariff changes:
 ```yaml
 trigger:
   - trigger: time
@@ -246,4 +249,6 @@ trigger:
 [license-shield]: https://img.shields.io/github/license/Antrac1t/HomeAssistant-EGDdistribuce.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/Antrac1t/HomeAssistant-EGDdistribuce.svg?style=for-the-badge
 [releases]: https://github.com/Antrac1t/HomeAssistant-EGDdistribuce/releases
+[marketplace-installs-shield]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.egddistribuce.total&style=for-the-badge&label=HA%20installs
+[marketplace-install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=Antrac1t&repository=HomeAssistant-EGDdistribuce
 [validate-shield]: https://img.shields.io/github/actions/workflow/status/Antrac1t/HomeAssistant-EGDdistribuce/validate.yaml?label=Validate&style=for-the-badge

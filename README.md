@@ -4,10 +4,10 @@
 
 [![GitHub Release][releases-shield]][releases]
 [![marketplace][marketplacebadge]][marketplace]
+[![Instalace][marketplace-installs-shield]][marketplace-install]
 ![Validate][validate-shield]
 [![License][license-shield]](./LICENSE)
-<!-- [![Downloads][download-latest-shield]]() -->
-<!-- [![Installs][marketplace-installs-shield]][hacs-install] -->
+<!-- [![Downloads][download-latest-shield]][releases] -->
 
 Integrace pro Home Assistant sloužící ke stahování **HDO (Hromadné dálkové ovládání)** dat z API **EG.D Distribuce**.  
 Umožňuje sledovat období **nízkého (NT)** a **vysokého tarifu (VT)** elektřiny v České republice.
@@ -113,7 +113,7 @@ Od verze Home Assistant 2026.11 je HACS součástí Home Assistantu pod názvem 
 
 1. Nainstalujte integraci
 
-    [![Otevřete instanci Home Assistantu a otevřete repozitář v Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Antrac1t&repository=HomeAssistant-EGDdistribuce)
+    [![Otevřete instanci Home Assistantu a otevřete repozitář v Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)][marketplace-install]
 
     Nebo v HACS otevřete **Integrace** → nabídku **⋮** → **Vlastní repozitáře**, přidejte `https://github.com/Antrac1t/HomeAssistant-EGDdistribuce` a integraci stáhněte.
 
@@ -227,7 +227,9 @@ Spotové ceny jsou (zatím) hodinové, ale HDO může mít 15minutové intervaly
     format: relative
 ```
 
-Senzor „Zbývající čas do změny“ (`Time Until Change`) a atribut `remaining_time` byly odstraněny (měnily se každou minutu a zaplňovaly logbook). Použijte timestamp senzor **Další změna HDO**. Dá se s ním spouštět i automatizace přesně v okamžiku přepnutí:
+Pokud vaše automatizace nebo dashboard používají odstraněný senzor „Zbývající čas do změny“ nebo atribut `remaining_time`, přejděte na časové razítko senzoru **Další změna HDO**.
+
+Tento senzor může spustit automatizaci v okamžiku přepnutí tarifu:
 ```yaml
 trigger:
   - trigger: time
@@ -249,8 +251,6 @@ trigger:
 [releases-shield]: https://img.shields.io/github/release/Antrac1t/HomeAssistant-EGDdistribuce.svg?style=for-the-badge
 [releases]: https://github.com/Antrac1t/HomeAssistant-EGDdistribuce/releases
 [download-latest-shield]: https://img.shields.io/github/downloads/Antrac1t/HomeAssistant-EGDdistribuce/latest/total?style=for-the-badge
-[marketplace-installs-shield]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.battery_notes.total&style=for-the-badge&label=Marketplace%20installs
-[marketplace-install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=andrew-codechimp&repository=battery_notes&category=integration
+[marketplace-installs-shield]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.egddistribuce.total&style=for-the-badge&label=HA%20installs
+[marketplace-install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=Antrac1t&repository=HomeAssistant-EGDdistribuce
 [validate-shield]: https://img.shields.io/github/actions/workflow/status/Antrac1t/HomeAssistant-EGDdistribuce/validate.yaml?label=Validate&style=for-the-badge
-
-[hacs-install]: https://my.home-assistant.io/redirect/hacs_repository/?owner=andrew-codechimp&repository=HA-Battery-Notes&category=Integration
