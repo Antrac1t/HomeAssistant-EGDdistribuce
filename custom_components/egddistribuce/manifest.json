@@ -4,6 +4,7 @@
   "categories": ["energy.energy_prices", "local_services"],
   "codeowners": ["@Antrac1t", "@panther7"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/Antrac1t/HomeAssistant-EGDdistribuce",
   "iot_class": "cloud_polling",
